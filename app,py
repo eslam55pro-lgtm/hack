@@ -1,0 +1,116 @@
+import socket
+import threading
+import time
+import random
+import os
+
+class TermuxListener:
+    def __init__(self, host='0.0.0.0', port=8080):
+        self.host = host
+        self.port = port
+        self.connections = []
+        self.running = False
+        
+    def display_scary_effects(self):
+        effects = [
+            "📱 DEVICE LINKED TO WINDOWS SYSTEM 📱",
+            "🔴 LISTENING FOR WINDOWS CONNECTION 🔴",
+            "⚠️  SECURITY BYPASS ACTIVATED ⚠️",
+            "📡 TRANSMITTING DATA TO WINDOWS 📡",
+            "👁️  REMOTE MONITORING ACTIVE 👁️"
+        ]
+        
+        while self.running:
+            os.system('clear')
+            print("╔" + "═" * 50 + "╗")
+            print("║" + " " * 50 + "║")
+            print("║" + " " * 15 + "TERMUX CONTROLLER" + " " * 19 + "║")
+            print("║" + " " * 50 + "║")
+            print("╠" + "═" * 50 + "╣")
+            print("║" + " " * 50 + "║")
+            
+            # تأثيرات عشوائية
+            for _ in range(5):
+                effect = random.choice(effects)
+                spaces = (50 - len(effect)) // 2
+                print("║" + " " * spaces + effect + " " * (50 - len(effect) - spaces) + "║")
+                time.sleep(0.5)
+            
+            print("║" + " " * 50 + "║")
+            print("║" + " " * 10 + f"Connected devices: {len(self.connections)}" + " " * 18 + "║")
+            print("║" + " " * 50 + "║")
+            print("╚" + "═" * 50 + "╝")
+            
+            # شريط تقدم متحرك
+            for i in range(3):
+                bar = "[" + "█" * (i+1)*5 + " " * (15 - (i+1)*5) + "]"
+                print(" " * 15 + bar + " " * 15)
+                time.sleep(0.3)
+    
+    def handle_client(self, client_socket, address):
+        print(f"[+] Connection established from {address}")
+        self.connections.append((client_socket, address))
+        
+        try:
+            while self.running:
+                # إرسال بيانات عشوائية (محاكاة)
+                message = f"DATA_STREAM_{random.randint(1000,9999)}"
+                client_socket.send(message.encode())
+                time.sleep(2)
+                
+        except Exception as e:
+            print(f"[-] Connection lost: {e}")
+        finally:
+            if (client_socket, address) in self.connections:
+                self.connections.remove((client_socket, address))
+            client_socket.close()
+    
+    def start_server(self):
+        self.running = True
+        server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        
+        try:
+            server_socket.bind((self.host, self.port))
+            server_socket.listen(5)
+            print(f"[*] Listening on {self.host}:{self.port}")
+            
+            # بدء عرض التأثيرات في thread منفصل
+            effects_thread = threading.Thread(target=self.display_scary_effects)
+            effects_thread.daemon = True
+            effects_thread.start()
+            
+            while self.running:
+                try:
+                    client_socket, address = server_socket.accept()
+                    client_thread = threading.Thread(target=self.handle_client, args=(client_socket, address))
+                    client_thread.daemon = True
+                    client_thread.start()
+                    
+                except Exception as e:
+                    if self.running:
+                        print(f"[-] Accept error: {e}")
+                    
+        except Exception as e:
+            print(f"[-] Server error: {e}")
+        finally:
+            self.running = False
+            server_socket.close()
+    
+    def stop_server(self):
+        self.running = False
+
+def main():
+    print("Initializing Termux Controller...")
+    time.sleep(2)
+    
+    listener = TermuxListener()
+    
+    try:
+        listener.start_server()
+    except KeyboardInterrupt:
+        print("\n[!] Shutting down server...")
+        listener.stop_server()
+
+if __name__ == "__main__":
+    main()
